@@ -1,0 +1,50 @@
+name: Deploy Shepherd
+
+# Builds shepherd.json from the lost sheep reports in the shared USAPT Data Drive folder and
+# publishes it with the site to GitHub Pages. The data file is only part of the Pages deploy,
+# never committed, and every club's list in it is encrypted with that club's code.
+# Requires repo Settings -> Pages -> Source: "GitHub Actions", and the SHEPHERD_PASSWORD secret.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 */3 * * *" # every 3 hours, to pick up new lost sheep reports
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install xlrd==2.0.2 openpyxl==3.1.5 cryptography==43.0.3
+      - name: Collect site files
+        run: |
+          mkdir _site
+          cp index.html style.css common.js shepherd.js usapt-logo.png _site/
+          # Version the site's own scripts and styles so browsers load this deploy's files, not cached ones.
+          sed -i -E "s#(src|href)=\"([a-z]+\.(js|css))\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" _site/index.html
+      # SHEPHERD_PASSWORD (repo secret) = the manager password; the club codes are made from it.
+      - run: python scripts/build_shepherd.py _site
+        env:
+          SHEPHERD_PASSWORD: ${{ secrets.SHEPHERD_PASSWORD }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

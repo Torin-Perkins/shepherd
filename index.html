@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shepherd · USA PT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=Big+Shoulders+Display:wght@800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="usapt-logo.png">
+</head>
+<body>
+<nav id="tabs">
+  <a class="brand" href="./" title="USA Personal Training"><img src="usapt-logo.png" alt="USA Personal Training" width="232" height="139"></a>
+  <span class="tab" aria-current="page" aria-selected="true">Shepherd</span>
+  <button type="button" id="codesBtn" class="full-report-btn" title="Managers: download each club's code">Club codes</button>
+</nav>
+
+<dialog id="codesDialog" class="chart-dialog" aria-labelledby="codesTitle">
+  <div class="dlg-head">
+    <div><h2 id="codesTitle">Club codes</h2><p class="sub">For managers: download every club's Shepherd code to hand out to trainers.</p></div>
+    <button type="button" id="codesClose" class="btn-secondary">Close</button>
+  </div>
+  <form id="codesForm" autocomplete="off">
+    <label class="field">Manager password <input id="codesPw" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Download codes</button>
+  </form>
+  <p id="codesStatus" class="status" role="status"></p>
+</dialog>
+
+<div id="view-shepherd" class="view">
+  <div class="stats-wrap sh-wrap">
+    <header class="stats-head">
+      <div>
+        <h1>Shepherd</h1>
+        <p class="sub">Win back your club's lost sheep: the ones most likely to come back first, with a text ready to send. <span id="shSub"></span></p>
+      </div>
+    </header>
+    <p id="shStatus" class="status" role="status"></p>
+
+    <section class="card sh-signin" id="shSignIn">
+      <h2>Sign in</h2>
+      <form id="shSignInForm" autocomplete="off">
+        <label class="field">Your name <input id="shName" type="text" autocomplete="name" placeholder="First and last name" required></label>
+        <label class="field">Club <select id="shClub" required></select></label>
+        <label class="field">Club code <input id="shCode" type="password" autocomplete="off" placeholder="e.g. K7QF-3MXA" required></label>
+        <button type="submit" id="shOpenBtn">Open my club</button>
+      </form>
+      <p class="hint">Your manager has your club's code. Texts open in your phone's Messages app and send from your number, signed with your name.</p>
+    </section>
+
+    <section id="shApp" hidden>
+      <div class="sh-bar">
+        <span id="shWho" class="sub"></span>
+        <button type="button" id="shSwitch" class="link">Switch club</button>
+      </div>
+      <div class="sh-tools">
+        <div id="shFilters" class="ta-cats"></div>
+        <input id="shSearch" type="search" placeholder="Search a name">
+        <label class="check sh-optout"><input type="checkbox" id="shOptOut"> Add "Reply STOP to opt out"</label>
+      </div>
+      <div id="shList" class="sh-list"></div>
+    </section>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script src="shepherd.js"></script>
+</body>
+</html>
