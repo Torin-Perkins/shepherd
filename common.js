@@ -20,7 +20,7 @@ const BRANDS = {
 
 // The Shepherd log's Apps Script web app (apps-script/Code.gs, attached to the "Shepherd log" sheet).
 // Paste its web app URL here after deploying it.
-const TRACKER_DB = { url: "https://script.google.com/macros/s/AKfycbwjGu8JWkeHRO5g_2mTZCTeSG84TQ_BxJOX9Z8h4ECiThaqdwHApQCWrtb8HSKs7X1NMg/exec" };
+const TRACKER_DB = { url: "https://script.google.com/macros/s/AKfycbwbW8lQkDfcE0h5ktXjRb7URT9J9PKsgRPd4DGT41_x2SAqk7wshNINJ5TKsOGeN7lbSw/exec" };
 
 // ---------- Decryption ----------
 // shepherd.json blobs: AES-256-GCM with a PBKDF2-SHA-256 key, gzipped first (v2).
