@@ -18,8 +18,8 @@ const BRANDS = {
   Lighthouse: { label: "Lighthouse @ 10GYM", color: "#c8102e" },
 };
 
-// The trainer tracker's Apps Script web app (from the gym map). Shepherd only uses its outreach log
-// calls, which keep the log in a separate "Shepherd log" spreadsheet next to the tracker.
+// The Shepherd log's Apps Script web app (apps-script/Code.gs, attached to the "Shepherd log" sheet).
+// Paste its web app URL here after deploying it.
 const TRACKER_DB = { url: "https://script.google.com/macros/s/AKfycbwjGu8JWkeHRO5g_2mTZCTeSG84TQ_BxJOX9Z8h4ECiThaqdwHApQCWrtb8HSKs7X1NMg/exec" };
 
 // ---------- Decryption ----------

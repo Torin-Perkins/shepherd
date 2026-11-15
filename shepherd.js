@@ -3,8 +3,8 @@
 // built from the lost sheep reports by scripts/build_drive_data.py, each club encrypted with its own
 // code). Members are ranked by how likely they are to come back, and each gets a text message
 // written for their situation, sent from the trainer's own phone (an sms: link). Who texted whom
-// is kept through the tracker's Apps Script, in a separate "Shepherd log" spreadsheet, so the team
-// doesn't double-text.
+// is kept in the "Shepherd log" spreadsheet through its own Apps Script (apps-script/Code.gs), so the
+// team doesn't double-text.
 
 const SH = { data: null, club: null, members: [], log: {}, filter: "hot", search: "", shown: 40, variant: {} };
 const SH_STATUSES = ["Texted", "Replied", "Booked", "Not interested", "Wrong number"];
@@ -164,7 +164,7 @@ async function shLogStatus(m, status, channel = "") {
     if (!res.ok) throw new Error(res.error);
   } catch (err) {
     console.error(err);
-    shStatus(`Couldn't save to the team log${SH.logOk === false ? " (the tracker's Apps Script needs the latest Code.gs)" : ""}: it's only on this device for now.`, true);
+    shStatus(`Couldn't save to the team log${SH.logOk === false ? " (the Shepherd log's Apps Script needs the latest Code.gs)" : ""}: it's only on this device for now.`, true);
   }
 }
 

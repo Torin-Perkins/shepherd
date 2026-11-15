@@ -11,16 +11,17 @@ A trainer enters their name, picks their club and types the club's code, and see
   never started), signed with the trainer's name; edit it or Shuffle for another version. **Text** opens the phone's
   Messages app with the number and message filled in, sent from the trainer's own phone. An optional
   "Reply STOP to opt out" line can be added.
-- **Team log:** Text and the status menu (Replied, Booked, Not interested, Wrong number) are logged through the gym
-  map's tracker Apps Script into a separate **Shepherd log** spreadsheet next to the tracker (member ID, status,
-  trainer; no numbers or messages), so the team doesn't double-text.
+- **Team log:** Text and the status menu (Replied, Booked, Not interested, Wrong number) are logged in the
+  **Shepherd log** spreadsheet through its own Apps Script (`apps-script/Code.gs`; member ID, status, trainer; no
+  numbers or messages), so the team doesn't double-text.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `index.html`, `style.css` | The page (same styling as the gym map) |
-| `common.js` | Helpers, decryption, and the managers' **Club codes** download |
+| `common.js` | Helpers, decryption, the log's web app URL, and the managers' **Club codes** download |
+| `apps-script/Code.gs` | The Shepherd log's Apps Script (attached to the Shepherd log sheet) |
 | `shepherd.js` | Sign in, ranking, messages, the list and the team log |
 | `scripts/build_shepherd.py` | Builds `shepherd.json` from the lost sheep reports in the USAPT Data Drive folder |
 | `.github/workflows/deploy.yml` | Builds and publishes the site to GitHub Pages every 3 hours and on each push to `main` |
@@ -40,9 +41,10 @@ Managers download them with **Club codes** (top right) and that same password. U
 1. **Secret:** Settings → Secrets and variables → Actions → New repository secret: `SHEPHERD_PASSWORD`.
 2. **Pages:** Settings → Pages → Source: **GitHub Actions**.
 3. **Deploy:** Actions → Deploy Shepherd → Run workflow (it also runs on every push to `main` and every 3 hours).
-4. **Team log:** in the gym map repo's `apps-script/Code.gs` (the tracker's Apps Script), paste the current version
-   in, deploy a new version, then run `setupShepherdSheet` once from the editor to allow Drive access and create
-   the **Shepherd log** sheet. Until then texting works but the log is only on each phone.
+4. **Team log:** open the **Shepherd log** sheet → Extensions → Apps Script, paste in `apps-script/Code.gs`, and
+   save. Deploy → New deployment → type **Web app**, Execute as **Me**, Who has access **Anyone** → Deploy, and
+   allow access. Put the web app URL in `common.js` (`TRACKER_DB.url`). Until then texting works but the log is
+   only on each phone.
 
 ## Later: a company number
 
