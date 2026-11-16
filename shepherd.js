@@ -1,7 +1,6 @@
 // ---------- Shepherd: win back lost sheep ----------
-// A trainer picks their club and enters its code to open that club's lost sheep (shepherd.json,
-// built from the lost sheep reports by scripts/build_drive_data.py, each club encrypted with its own
-// code). Members are ranked by how likely they are to come back, and each gets a text message
+// A trainer enters their name and picks their club to open that club's lost sheep (shepherd.json,
+// built from the lost sheep reports by scripts/build_shepherd.py). Members are ranked by how likely they are to come back, and each gets a text message
 // written for their situation, sent from the trainer's own phone (an sms: link). Who texted whom
 // is kept in the "Shepherd log" spreadsheet through its own Apps Script (apps-script/Code.gs), so the
 // team doesn't double-text.
@@ -87,7 +86,7 @@ function messageFor(m, variant) {
 async function shLoad() {
   if (SH.data) return SH.data;
   const res = await fetch(`shepherd.json?_=${Date.now()}`);
-  if (!res.ok) throw new Error("Shepherd isn't set up yet: the deploy needs the SHEPHERD_PASSWORD repo secret");
+  if (!res.ok) throw new Error("The lost sheep lists aren't built yet: run the Deploy Shepherd workflow");
   SH.data = await res.json();
   return SH.data;
 }
@@ -102,33 +101,29 @@ async function shInit() {
       `<optgroup label="${esc(BRANDS[co] ? BRANDS[co].label : co)}">${cs.map((c) => `<option value="${esc(c.key)}">${esc(c.club)} (${fmtNum(c.count)})</option>`).join("")}</optgroup>`).join("");
     $("shClub").value = pref("shepherdClub") || "";
     $("shSub").textContent = `Lost sheep reports as of ${new Date(d.generated).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
-    // Reopen this browser tab's club without the code again.
-    const saved = sessionStorage.getItem("shepherdCode");
-    if (saved && $("shClub").value && !SH.club) shOpen(saved);
+    // Reopen this browser tab's club after a reload.
+    let reopen = false;
+    try { reopen = sessionStorage.getItem("shepherdOpen") === "1"; } catch {}
+    if (reopen && $("shName").value && $("shClub").value && !SH.club) shOpen();
   } catch (err) {
     console.error(err);
     shStatus(err.message, true);
   }
 }
-async function shOpen(codeIn) {
+async function shOpen() {
   const key = $("shClub").value, name = $("shName").value.trim();
-  const code = (codeIn || $("shCode").value).toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!name) return shStatus("Enter your name: it goes in your texts and the team's log.", true);
   if (!key) return shStatus("Choose your club.", true);
-  if (!code) return shStatus("Enter your club's code.", true);
   pref("shepherdName", name);
   pref("shepherdClub", key);
   const club = SH.data.clubs.find((c) => c.key === key);
   $("shOpenBtn").disabled = true;
   shStatus("Opening…");
   try {
-    let opened;
-    try { opened = await decryptRates(JSON.stringify(club.blob), code); }
-    catch { try { sessionStorage.removeItem("shepherdCode"); } catch {} return shStatus("That code isn't right for this club. Ask your manager for your club's code.", true); }
-    try { sessionStorage.setItem("shepherdCode", code); } catch {}
+    try { sessionStorage.setItem("shepherdOpen", "1"); } catch {}
     SH.club = club;
-    SH.range = opened.data.range;
-    SH.members = opened.data.members.filter((m) => m.name);
+    SH.range = club.range;
+    SH.members = club.members.filter((m) => m.name);
     SH.shown = 40;
     shStatus("");
     await shLoadLog();
@@ -238,9 +233,8 @@ $("shSearch").oninput = () => { SH.search = $("shSearch").value; SH.shown = 40; 
 $("shOptOut").onchange = () => { pref("shepherdOptOut", $("shOptOut").checked ? "1" : "0"); if (SH.club) shRender(); };
 $("shSignInForm").onsubmit = (e) => { e.preventDefault(); shOpen(); };
 $("shSwitch").onclick = () => {
-  try { sessionStorage.removeItem("shepherdCode"); } catch {}
+  try { sessionStorage.removeItem("shepherdOpen"); } catch {}
   SH.club = null; SH.members = []; SH.log = {};
-  $("shCode").value = "";
   $("shApp").hidden = true;
   $("shSignIn").hidden = false;
 };

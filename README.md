@@ -1,7 +1,7 @@
 # Shepherd
 
 A simple outreach list for USA Personal Training trainers to win back their club's **lost sheep**.
-A trainer enters their name, picks their club and types the club's code, and sees that club's lost sheep
+A trainer enters their name and picks their club from a dropdown, and sees that club's lost sheep
 (from the newest lost sheep report per brand), most likely to come back first, each with a text ready to send.
 
 - **Ranking:** paid sessions they haven't used (the strongest sign), still paying by autopay, paid before (inactive
@@ -20,7 +20,7 @@ A trainer enters their name, picks their club and types the club's code, and see
 | File | What it is |
 | --- | --- |
 | `index.html`, `style.css` | The page (same styling as the gym map) |
-| `common.js` | Helpers, decryption, the log's web app URL, and the managers' **Club codes** download |
+| `common.js` | Helpers and the log's web app URL |
 | `apps-script/Code.gs` | The Shepherd log's Apps Script (attached to the Shepherd log sheet) |
 | `shepherd.js` | Sign in, ranking, messages, the list and the team log |
 | `scripts/build_shepherd.py` | Builds `shepherd.json` from the lost sheep reports in the USAPT Data Drive folder |
@@ -28,20 +28,17 @@ A trainer enters their name, picks their club and types the club's code, and see
 
 ## Privacy
 
-Client phone numbers never go on the site unencrypted. The deploy writes `shepherd.json` with each club's members
-(name, cell number and outreach details; no email or address) encrypted with that club's code (AES-256-GCM, key from
-PBKDF2-SHA-256), so a code only opens its own club. `shepherd.json` is never committed.
-
-Club codes are derived from the **`SHEPHERD_PASSWORD`** secret, so they need no storage and change when it changes.
-Managers download them with **Club codes** (top right) and that same password. Using the same value as the gym map's
-`RATES_PASSWORD` keeps the codes the same as the gym map's.
+**There are no club codes or passwords right now.** The deploy writes `shepherd.json` with each club's members (name,
+cell number and outreach details; no email or address) as plain data, so anyone with the site's link can open any
+club's list. The page and `robots.txt` ask search engines not to index the site, but that doesn't stop someone who has
+the link. `shepherd.json` is never committed to the repo. (An earlier version encrypted each club with its own code;
+see the git history to bring that back.)
 
 ## Setup
 
-1. **Secret:** Settings → Secrets and variables → Actions → New repository secret: `SHEPHERD_PASSWORD`.
-2. **Pages:** Settings → Pages → Source: **GitHub Actions**.
-3. **Deploy:** Actions → Deploy Shepherd → Run workflow (it also runs on every push to `main` and every 3 hours).
-4. **Team log:** open the **Shepherd log** sheet → Extensions → Apps Script, paste in `apps-script/Code.gs`, and
+1. **Pages:** Settings → Pages → Source: **GitHub Actions**.
+2. **Deploy:** Actions → Deploy Shepherd → Run workflow (it also runs on every push to `main` and every 3 hours).
+3. **Team log:** open the **Shepherd log** sheet → Extensions → Apps Script, paste in `apps-script/Code.gs`, and
    save. Deploy → New deployment → type **Web app**, Execute as **Me**, Who has access **Anyone** → Deploy, and
    allow access. Put the web app URL in `common.js` (`TRACKER_DB.url`). Until then texting works but the log is
    only on each phone.

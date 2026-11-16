@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Shepherd · USA PT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,20 +15,8 @@
 <nav id="tabs">
   <a class="brand" href="./" title="USA Personal Training"><img src="usapt-logo.png" alt="USA Personal Training" width="232" height="139"></a>
   <span class="tab" aria-current="page" aria-selected="true">Shepherd</span>
-  <button type="button" id="codesBtn" class="full-report-btn" title="Managers: download each club's code">Club codes</button>
 </nav>
 
-<dialog id="codesDialog" class="chart-dialog" aria-labelledby="codesTitle">
-  <div class="dlg-head">
-    <div><h2 id="codesTitle">Club codes</h2><p class="sub">For managers: download every club's Shepherd code to hand out to trainers.</p></div>
-    <button type="button" id="codesClose" class="btn-secondary">Close</button>
-  </div>
-  <form id="codesForm" autocomplete="off">
-    <label class="field">Manager password <input id="codesPw" type="password" autocomplete="current-password" required></label>
-    <button type="submit">Download codes</button>
-  </form>
-  <p id="codesStatus" class="status" role="status"></p>
-</dialog>
 
 <div id="view-shepherd" class="view">
   <div class="stats-wrap sh-wrap">
@@ -44,10 +33,9 @@
       <form id="shSignInForm" autocomplete="off">
         <label class="field">Your name <input id="shName" type="text" autocomplete="name" placeholder="First and last name" required></label>
         <label class="field">Club <select id="shClub" required></select></label>
-        <label class="field">Club code <input id="shCode" type="password" autocomplete="off" placeholder="e.g. K7QF-3MXA" required></label>
         <button type="submit" id="shOpenBtn">Open my club</button>
       </form>
-      <p class="hint">Your manager has your club's code. Texts open in your phone's Messages app and send from your number, signed with your name.</p>
+      <p class="hint">Texts open in your phone's Messages app and send from your number, signed with your name.</p>
     </section>
 
     <section id="shApp" hidden>

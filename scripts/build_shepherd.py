@@ -2,16 +2,12 @@
 "USAPT Data" Drive folder (any folder with "lost sheep" in its name).
 
 It uses only the public "Anyone with the link" views (no credentials). Each club's members (name,
-cell number and outreach details; no email or address) are encrypted with that club's code, which
-is derived from SHEPHERD_PASSWORD, so the file is safe to publish: a code opens only its own club.
-The club codes list is encrypted with SHEPHERD_PASSWORD itself (the manager password on the page).
-Nothing is written unencrypted, and without the password nothing is built.
+cell number and outreach details; no email or address) are written as they are, not encrypted:
+anyone with the site's link can read them.
 
-Usage: SHEPHERD_PASSWORD=... python scripts/build_shepherd.py [output folder]
-Needs: pip install xlrd openpyxl cryptography
+Usage: python scripts/build_shepherd.py [output folder]
+Needs: pip install xlrd openpyxl
 """
-import base64
-import gzip
 import html
 import io
 import json
@@ -153,33 +149,10 @@ def company_of(text_):
             else "Lighthouse" if re.search(r"lighthouse|10gym|\blfm\b", t) else "Other")
 
 
-def encrypt_for_page(obj, password, iterations=600000):
-    """Same format as the gym map Rates page (v2): gzip, then AES-256-GCM with a key from
-    PBKDF2-SHA-256 of the password (or club code). common.js decryptRates opens it."""
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-    salt, iv = os.urandom(16), os.urandom(12)
-    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=iterations).derive(password.encode())
-    ct = AESGCM(key).encrypt(iv, gzip.compress(json.dumps(obj, separators=(",", ":")).encode()), None)
-    b = lambda x: base64.b64encode(x).decode()
-    return {"v": 2, "iter": iterations, "salt": b(salt), "iv": b(iv), "ct": b(ct)}
 
-
-def shepherd_code(password, key):
-    """A club's Shepherd code ("K7QF-3MXA"): derived from the rates password, so it needs no setup of
-    its own, stays the same between builds, and changes when the rates password changes."""
-    import hashlib
-    import hmac
-    raw = base64.b32encode(hmac.new(password.encode(), f"shepherd:{key}".encode(), hashlib.sha256).digest()).decode()
-    code = raw.replace("O", "8").replace("I", "9")[:8]  # no O/0 or I/1 mix-ups when typing
-    return f"{code[:4]}-{code[4:]}"
-
-
-def write_shepherd(reports, password, generated, out_dir):
+def write_shepherd(reports, generated, out_dir):
     """shepherd.json: each club's lost sheep (names, cell numbers and outreach details, no email or
-    address), encrypted with that club's code, plus the list of club codes encrypted with the manager
-    password (downloaded with "Club codes" on the page). The newest report per brand is used."""
+    address). Not encrypted: anyone with the site's link can read it. The newest report per brand is used."""
     def end_date(title):
         m = re.findall(r"(\d{1,2})/(\d{1,2})/(\d{4})", title)
         return (int(m[-1][2]), int(m[-1][0]), int(m[-1][1])) if m else (0, 0, 0)
@@ -197,22 +170,18 @@ def write_shepherd(reports, password, generated, out_dir):
             c = by_club.setdefault(key, {"key": key, "company": company_of(m["location"]), "club": club,
                                          "range": rng.group(1).strip() if rng else "", "members": []})
             c["members"].append({k: v for k, v in m.items() if k != "location"})
-    codes = {key: shepherd_code(password, key) for key in by_club}
     clubs = [{"key": c["key"], "company": c["company"], "club": c["club"], "count": len(c["members"]),
-              "blob": encrypt_for_page({"range": c["range"], "members": c["members"]}, codes[c["key"]].replace("-", ""))}
+              "range": c["range"], "members": c["members"]}
              for c in sorted(by_club.values(), key=lambda c: (c["company"], c["club"]))]
     out = os.path.join(out_dir, "shepherd.json")
     with open(out, "w", encoding="utf-8") as fh:
-        json.dump({"generated": generated, "clubs": clubs, "codes": encrypt_for_page(codes, password)}, fh)
-    print(f"Wrote {out}: {sum(c['count'] for c in clubs)} lost sheep in {len(clubs)} clubs (encrypted per club)")
+        json.dump({"generated": generated, "clubs": clubs}, fh, separators=(",", ":"))
+    print(f"Wrote {out}: {sum(c['count'] for c in clubs)} lost sheep in {len(clubs)} clubs ")
 
 
 
 def main():
     out_dir = sys.argv[1] if len(sys.argv) > 1 else "."
-    password = os.environ.get("SHEPHERD_PASSWORD") or os.environ.get("RATES_PASSWORD", "")
-    if not password:
-        sys.exit("Set SHEPHERD_PASSWORD (a GitHub secret): it makes the club codes and encrypts the data.")
     reports, errors = [], []
     for f in list_folder(ROOT_FOLDER, []):
         if f["kind"] != "file" or not re.search(r"lost sheep", f["folder"], re.I):
@@ -231,7 +200,7 @@ def main():
     if not reports:
         sys.exit("No lost sheep reports found. " + "; ".join(errors))
     generated = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    write_shepherd(reports, password, generated, out_dir)
+    write_shepherd(reports, generated, out_dir)
     for e in errors:
         print("Skipped:", e)
 
