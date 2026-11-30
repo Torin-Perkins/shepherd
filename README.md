@@ -37,6 +37,9 @@ link can open. The page and `robots.txt` ask search engines not to index the sit
 
 ## Setup
 
+The Drive folder can stay private: add the `GOOGLE_SERVICE_ACCOUNT` secret (the same service account JSON key as the
+gym map, with the USAPT Data folder shared to its email as Viewer) and the build logs in to the Drive API with it.
+
 1. **Pages:** Settings → Pages → Source: **GitHub Actions**.
 2. **Deploy:** Actions → Deploy Shepherd → Run workflow (it also runs on every push to `main` and every 3 hours).
 3. **Team log:** open the **Shepherd log** sheet → Extensions → Apps Script, paste in `apps-script/Code.gs`, and

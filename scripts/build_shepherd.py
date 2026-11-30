@@ -18,6 +18,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
@@ -28,14 +30,72 @@ ROOT_FOLDER = "1mLoeOAb2twG-9sC97JyXfaTElyjwoPm9"
 
 UA = {"User-Agent": "Mozilla/5.0 (drive-data)"}
 
+# Drive access. With GOOGLE_SERVICE_ACCOUNT (a GitHub secret: the service account's JSON key) the build
+# logs in to the Drive API as that service account, so the Drive folder can stay private (shared with
+# the service account's email). Without it, the folder has to be shared "Anyone with the link".
+_SA_TOKEN = {}
+
+
+def _sa_token():
+    raw = os.environ.get("GOOGLE_SERVICE_ACCOUNT", "").strip()
+    if not raw:
+        return ""
+    if _SA_TOKEN.get("exp", 0) > time.time() + 60:
+        return _SA_TOKEN["token"]
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    key = json.loads(raw)
+    b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=")
+    now = int(time.time())
+    claims = {"iss": key["client_email"], "scope": "https://www.googleapis.com/auth/drive.readonly",
+              "aud": "https://oauth2.googleapis.com/token", "iat": now, "exp": now + 3600}
+    unsigned = b64(json.dumps({"alg": "RS256", "typ": "JWT"}).encode()) + b"." + b64(json.dumps(claims).encode())
+    pk = serialization.load_pem_private_key(key["private_key"].encode(), password=None)
+    jwt = unsigned + b"." + b64(pk.sign(unsigned, padding.PKCS1v15(), hashes.SHA256()))
+    body = urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion": jwt.decode()}).encode()
+    with urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token", data=body, headers=UA), timeout=60) as r:
+        tok = json.load(r)
+    _SA_TOKEN.update(token=tok["access_token"], exp=now + int(tok.get("expires_in", 3600)))
+    return _SA_TOKEN["token"]
+
+
+def _api_url(url):
+    """The Drive API equivalent of a public Drive / Sheets download link (for the service account)."""
+    m = re.match(r"https://drive\.usercontent\.google\.com/download\?id=([\w-]+)", url)
+    if m:
+        return f"https://www.googleapis.com/drive/v3/files/{m.group(1)}?alt=media&supportsAllDrives=true"
+    m = re.match(r"https://docs\.google\.com/spreadsheets/d/([\w-]+)/export\?format=(\w+)", url)
+    if m:
+        mime = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "csv": "text/csv"}[m.group(2)]
+        return f"https://www.googleapis.com/drive/v3/files/{m.group(1)}/export?mimeType={urllib.parse.quote(mime)}"
+    return url
+
 
 def get(url, binary=False):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+    token = _sa_token()
+    headers = dict(UA, Authorization=f"Bearer {token}") if token else UA
+    with urllib.request.urlopen(urllib.request.Request(_api_url(url) if token else url, headers=headers), timeout=120) as r:
         data = r.read()
     return data if binary else data.decode("utf-8", "replace")
 
 
 def list_folder(folder_id, path):
+    if _sa_token():
+        files, page_token = [], ""
+        while True:
+            q = urllib.parse.urlencode({"q": f"'{folder_id}' in parents and trashed = false", "pageSize": 1000,
+                                        "fields": "nextPageToken,files(id,name,mimeType)", "pageToken": page_token,
+                                        "supportsAllDrives": "true", "includeItemsFromAllDrives": "true"})
+            res = json.loads(get(f"https://www.googleapis.com/drive/v3/files?{q}"))
+            for f in res.get("files", []):
+                if f["mimeType"] == "application/vnd.google-apps.folder":
+                    files += list_folder(f["id"], path + [f["name"]])
+                else:
+                    kind = "sheet" if f["mimeType"] == "application/vnd.google-apps.spreadsheet" else "file"
+                    files.append({"id": f["id"], "name": f["name"], "folder": "/".join(path), "kind": kind})
+            page_token = res.get("nextPageToken", "")
+            if not page_token:
+                return files
     page = get(f"https://drive.google.com/embeddedfolderview?id={folder_id}")
     entries = re.findall(r'id="entry-([\w-]+)".*?href="([^"]+)".*?flip-entry-title">([^<]*)<', page, re.S)
     files = []
