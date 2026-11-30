@@ -28,11 +28,12 @@ A trainer enters their name and picks their club from a dropdown, and sees that 
 
 ## Privacy
 
-**There are no club codes or passwords right now.** The deploy writes `shepherd.json` with each club's members (name,
-cell number and outreach details; no email or address) as plain data, so anyone with the site's link can open any
-club's list. The page and `robots.txt` ask search engines not to index the site, but that doesn't stop someone who has
-the link. `shepherd.json` is never committed to the repo. (An earlier version encrypted each club with its own code;
-see the git history to bring that back.)
+Add a **`SITE_PASSWORD`** repo secret (the same team password as the gym map) to lock the site: the deploy then
+publishes the lists only as `shepherd.enc.json`, encrypted with that password (AES-256-GCM, key from PBKDF2-SHA-256),
+and `lock.js` shows a password screen until it's entered. It's remembered on the device (shared with the gym map,
+which is on the same site address); **Lock** in the header forgets it. Without the secret, `shepherd.json` (each club's
+members: name, cell number and outreach details; no email or address) is published as plain data that anyone with the
+link can open. The page and `robots.txt` ask search engines not to index the site. `shepherd.json` is never committed.
 
 ## Setup
 

@@ -85,6 +85,9 @@ function messageFor(m, variant) {
 // ---------- Sign in ----------
 async function shLoad() {
   if (SH.data) return SH.data;
+  // A locked site (lock.js) publishes the lists encrypted; this waits until it's unlocked.
+  const unlocked = await SITE_DATA;
+  if (unlocked) return (SH.data = unlocked);
   const res = await fetch(`shepherd.json?_=${Date.now()}`);
   if (!res.ok) throw new Error("The lost sheep lists aren't built yet: run the Deploy Shepherd workflow");
   SH.data = await res.json();

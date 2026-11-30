@@ -532,3 +532,16 @@ input[type=search], select, .cell-input { border-radius: 3px; }
 #view-shepherd { overflow-y: auto; }
 #codesForm { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
 #codesForm .field { margin-top: 0; }
+
+/* Site password (lock.js) */
+html.site-locked body > *:not(#siteLock) { visibility: hidden; }
+#siteLock { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: linear-gradient(180deg, var(--navy, #073c74) 0%, var(--navy-deep, #052a52) 100%); }
+#siteLock .lock-card { width: min(360px, 100%); background: var(--bg); color: var(--fg); border-radius: 10px; padding: 24px;
+  display: flex; flex-direction: column; gap: 10px; text-align: center; box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+#siteLock img { height: 56px; width: auto; align-self: center; }
+#siteLock h1 { margin: 0; }
+#siteLock input { padding: 10px; font-size: 16px; border: 1px solid var(--line); border-radius: 4px; }
+#siteLock .status.bad { color: var(--bad, #d62828); }
+#tabs .lock-btn { margin-left: auto; align-self: center; flex: none; background: none; color: #fff; border: 1px solid rgba(255, 255, 255, .5); }
+html:not(.site-has-lock) #tabs .lock-btn { display: none; }

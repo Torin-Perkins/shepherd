@@ -5,9 +5,13 @@ It uses only the public "Anyone with the link" views (no credentials). Each club
 cell number and outreach details; no email or address) are written as they are, not encrypted:
 anyone with the site's link can read them.
 
-Usage: python scripts/build_shepherd.py [output folder]
-Needs: pip install xlrd openpyxl
+With SITE_PASSWORD set, the lists are published only encrypted with it (shepherd.enc.json).
+
+Usage: [SITE_PASSWORD=...] python scripts/build_shepherd.py [output folder]
+Needs: pip install xlrd openpyxl cryptography
 """
+import base64
+import gzip
 import html
 import io
 import json
@@ -150,6 +154,19 @@ def company_of(text_):
 
 
 
+def encrypt_for_page(obj, password, iterations=600000):
+    """Same format the Rates page writes (rates.js, v2): gzip, then AES-256-GCM with a key from
+    PBKDF2-SHA-256 of the password. The page opens it with the rates password."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    salt, iv = os.urandom(16), os.urandom(12)
+    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=iterations).derive(password.encode())
+    ct = AESGCM(key).encrypt(iv, gzip.compress(json.dumps(obj, separators=(",", ":")).encode()), None)
+    b = lambda x: base64.b64encode(x).decode()
+    return {"v": 2, "iter": iterations, "salt": b(salt), "iv": b(iv), "ct": b(ct)}
+
+
 def write_shepherd(reports, generated, out_dir):
     """shepherd.json: each club's lost sheep (names, cell numbers and outreach details, no email or
     address). Not encrypted: anyone with the site's link can read it. The newest report per brand is used."""
@@ -176,7 +193,16 @@ def write_shepherd(reports, generated, out_dir):
     out = os.path.join(out_dir, "shepherd.json")
     with open(out, "w", encoding="utf-8") as fh:
         json.dump({"generated": generated, "clubs": clubs}, fh, separators=(",", ":"))
-    print(f"Wrote {out}: {sum(c['count'] for c in clubs)} lost sheep in {len(clubs)} clubs ")
+    print(f"Wrote {out}: {sum(c['count'] for c in clubs)} lost sheep in {len(clubs)} clubs")
+    # SITE_PASSWORD locks the site: publish the lists only encrypted with it (lock.js asks for it).
+    password = os.environ.get("SITE_PASSWORD", "")
+    if password:
+        with open(out, encoding="utf-8") as fh:
+            data = json.load(fh)
+        with open(os.path.join(out_dir, "shepherd.enc.json"), "w", encoding="utf-8") as fh:
+            json.dump(encrypt_for_page(data, password), fh)
+        os.remove(out)
+        print("Encrypted it with the site password as shepherd.enc.json")
 
 
 
