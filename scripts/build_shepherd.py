@@ -19,6 +19,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -96,7 +97,14 @@ def list_folder(folder_id, path):
             page_token = res.get("nextPageToken", "")
             if not page_token:
                 return files
-    page = get(f"https://drive.google.com/embeddedfolderview?id={folder_id}")
+    try:
+        page = get(f"https://drive.google.com/embeddedfolderview?id={folder_id}")
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            sys.exit("The Drive folder isn't shared by link (it's private), so the build can't read it. Add the "
+                     "GOOGLE_SERVICE_ACCOUNT repo secret (a service account JSON key; share the folder with its "
+                     "email as Viewer) — see the README.")
+        raise
     entries = re.findall(r'id="entry-([\w-]+)".*?href="([^"]+)".*?flip-entry-title">([^<]*)<', page, re.S)
     files = []
     for fid, href, title in entries:
