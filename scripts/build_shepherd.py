@@ -27,7 +27,8 @@ from datetime import datetime, timedelta, timezone
 import openpyxl
 import xlrd
 
-ROOT_FOLDER = "1mLoeOAb2twG-9sC97JyXfaTElyjwoPm9"
+# The Drive folder with the data. Set the DRIVE_FOLDER_ID repo variable (or secret) to use another folder.
+ROOT_FOLDER = os.environ.get("DRIVE_FOLDER_ID", "").strip() or "1mLoeOAb2twG-9sC97JyXfaTElyjwoPm9"
 
 UA = {"User-Agent": "Mozilla/5.0 (drive-data)"}
 

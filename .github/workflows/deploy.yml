@@ -42,6 +42,8 @@ jobs:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           # The service account's JSON key: logs in to Drive so the data folder can stay private.
           GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          # Optional: the Drive folder to read (a repo variable); the folder in the build script otherwise.
+          DRIVE_FOLDER_ID: ${{ vars.DRIVE_FOLDER_ID }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
